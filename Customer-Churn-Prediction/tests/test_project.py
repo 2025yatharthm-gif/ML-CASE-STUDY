@@ -15,7 +15,7 @@ from src.data_processing import clean_data, load_raw_data, prepare_model_data, s
 class ProjectTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.df = clean_data(load_raw_data(PROJECT_ROOT / "Telco_customer_churn.csv"))
+        cls.df = clean_data(load_raw_data(PROJECT_ROOT / "data" / "Telco_customer_churn.csv"))
 
     def test_cleaned_data_has_expected_columns(self):
         self.assertIn("ChurnBinary", self.df.columns)

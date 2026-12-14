@@ -102,7 +102,7 @@ def plot_confusion_matrix(cm, model_name, output_path: Path):
 
 
 def main():
-    raw_path = PROJECT_ROOT / "Telco_customer_churn.csv"
+    raw_path = PROJECT_ROOT / "data" / "Telco_customer_churn.csv"
     cleaned = clean_data(load_raw_data(raw_path))
     sampled = stratified_sample(cleaned, 1000)
 

@@ -9,7 +9,7 @@ Customer churn has a direct cost on recurring revenue and retention operations. 
 ## Objectives
 
 - Clean and sample the IBM Telco churn dataset reproducibly.
-- Prevent preprocessing leakage with Scikit-Learn pipelines.
+- Apply consistent preprocessing through a saved Scikit-Learn pipeline.
 - Compare Logistic Regression, Decision Tree, and Random Forest.
 - Select a final model using consistent 5-fold cross-validation and test metrics.
 - Save a complete preprocessing-and-classification pipeline.
@@ -19,9 +19,11 @@ Customer churn has a direct cost on recurring revenue and retention operations. 
 
 Source: [IBM Telco Customer Churn](https://www.kaggle.com/datasets/yeanzc/telco-customer-churn-ibm-dataset).
 
-The original file is retained unchanged as `Telco_customer_churn.csv` in this project. It contains 7,043 records. The project creates an exactly 1,000-record stratified sample at `data/telco_customer_churn_1000.csv`.
+The original file is retained unchanged at `data/Telco_customer_churn.csv`. It contains 7,043 records. The project creates an exactly 1,000-record stratified sample at `data/telco_customer_churn_1000.csv`.
 
 The original 11 blank `Total Charges` values are converted with `pd.to_numeric(..., errors="coerce")` and imputed using the median. No customer identifier or post-churn outcome field is used as a predictor.
+
+**Evaluation caveat:** numeric missing values are imputed during data cleaning before the sample and train/test split. This means those imputation medians are not isolated to each training fold. The existing model results reflect that methodology; it has been preserved and is not changed by the Streamlit app.
 
 ### Support-feature limitation
 
@@ -56,73 +58,90 @@ The held-out confusion matrix is available at `assets/logistic_regression_confus
 ## Project architecture
 
 ```text
-Customer-Churn-Prediction/
-|-- Telco_customer_churn.csv
-|-- app.py
-|-- README.md
-|-- requirements.txt
-|-- data/
-|   `-- telco_customer_churn_1000.csv
-|-- models/
-|   |-- churn_model.joblib
-|   |-- metadata.json
-|   `-- model_comparison.csv
-|-- assets/
-|   `-- *_confusion_matrix.png
-|-- src/
-|   |-- data_processing.py
-|   `-- train_models.py
-|-- notebooks/
-|   `-- customer_churn_analysis.ipynb
-`-- tests/
-    `-- test_project.py
+repository-root/
+|-- .gitignore
+`-- Customer-Churn-Prediction/
+    |-- app.py
+    |-- README.md
+    |-- requirements.txt
+    |-- data/
+    |   |-- Telco_customer_churn.csv
+    |   `-- telco_customer_churn_1000.csv
+    |-- models/
+    |   |-- churn_model.joblib
+    |   |-- metadata.json
+    |   `-- model_comparison.csv
+    |-- assets/
+    |   `-- *_confusion_matrix.png
+    |-- src/
+    |   |-- __init__.py
+    |   |-- data_processing.py
+    |   |-- prediction.py
+    |   `-- train_models.py
+    |-- notebooks/
+    |   `-- customer_churn_analysis.ipynb
+    `-- tests/
+        |-- test_project.py
+        `-- test_prediction.py
 ```
 
-## Installation
+## Installation and local setup
 
-Python 3.11 or 3.12 is recommended for Streamlit Community Cloud compatibility.
+Use Python 3.12 for local development and Streamlit Community Cloud deployment. The exact Python version can be selected in the Cloud app's advanced settings.
 
 ```bash
-cd "/Users/yatharth/Library/Mobile Documents/com~apple~CloudDocs/ML CASE STUDY/Customer-Churn-Prediction"
-python3 -m venv .venv
+# From the outer repository root; omit this line if already in Customer-Churn-Prediction/
+cd Customer-Churn-Prediction
+python3.12 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install --upgrade pip
-pip install -r requirements.txt
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
 ## Training
 
-To clean/sample the data, compare models, save the pipeline, and regenerate metrics:
+Training is not required to run the app. Running the following command intentionally trains models and regenerates the saved model, metadata, comparison metrics, and confusion-matrix images:
 
 ```bash
 python3 src/train_models.py
+```
+
+## Tests
+
+Run the automated tests and Python compilation checks from this project directory:
+
+```bash
 python3 -m unittest discover -s tests -v
+python3 -m py_compile app.py src/*.py tests/*.py
 ```
 
 ## Jupyter notebook
 
-Launch and open `notebooks/customer_churn_analysis.ipynb`:
+The notebook dependencies, including Seaborn, are declared in `requirements.txt`. Launch the notebook from this project directory:
 
 ```bash
-jupyter notebook
+jupyter notebook notebooks/customer_churn_analysis.ipynb
 ```
 
 ## Run Streamlit locally
+
+From this project directory:
 
 ```bash
 streamlit run app.py
 ```
 
-The app loads `models/churn_model.joblib`; it does not retrain when started.
+For this checkout, the equivalent command from the outer repository root is `streamlit run Customer-Churn-Prediction/app.py`; this also matches Community Cloud's repository-root working directory.
+
+The app loads the saved `models/churn_model.joblib` pipeline and `models/metadata.json`; it does not train or overwrite model artifacts when started. The prediction module validates customer inputs, orders the 16 features using the metadata, and returns both the binary churn class and the class-1 probability. Preprocessing remains inside the saved scikit-learn pipeline.
 
 ## Streamlit Community Cloud deployment
 
-1. Push this project folder to a GitHub repository.
-2. Open Streamlit Community Cloud and create a new app.
-3. Select the repository and branch.
-4. Set the main file path to `app.py`.
-5. Confirm `requirements.txt` is installed.
-6. Deploy.
+1. Push the repository with the complete `Customer-Churn-Prediction/` directory, including its `data/`, `models/`, and `assets/`.
+2. In Streamlit Community Cloud, create an app and select the repository and branch.
+3. For this repository layout, set the main file path to `Customer-Churn-Prediction/app.py`. If the project directory is instead the repository root, use `app.py`.
+4. Select Python 3.12 in the app's advanced settings.
+5. Deploy. The app's `requirements.txt` is next to its nested entrypoint, which Streamlit Community Cloud supports.
 
 No API keys or secrets are required.
 
@@ -137,4 +156,4 @@ Run the application and add screenshots to `assets/` for a presentation-ready re
 
 ## Conclusion
 
-The project provides a complete, reproducible churn-prediction workflow. Logistic Regression was selected from measured held-out and cross-validation results rather than assumed to be best, and the saved pipeline includes all preprocessing needed for Streamlit predictions.
+The project provides data preparation, model comparison, and a Streamlit inference application. Logistic Regression was selected using the recorded held-out and cross-validation results rather than assumed to be best. The saved pipeline includes the preprocessing used for customer predictions; see the evaluation caveat above when interpreting the reported metrics.
